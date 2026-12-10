@@ -276,8 +276,9 @@ def parse_and_validate(
         if accounts[account_id].customer_id != cust["id"]:
             raise RequestValidationError(400, "INVALID_FIELD")
 
+    canonical_data = {k: v for k, v in data.items() if k != "received_at"}
     canonical_json = json.dumps(
-        data,
+        canonical_data,
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,

@@ -163,6 +163,8 @@ def evaluate_ruleset(
     seen_reasons: set[str] = set()
     reason_codes: list[str] = []
     for outcome in matched_outcomes:
+        if outcome.decision != final_decision:
+            continue
         r_val = outcome.reason.value
         if r_val != "NONE" and r_val not in seen_reasons:
             seen_reasons.add(r_val)

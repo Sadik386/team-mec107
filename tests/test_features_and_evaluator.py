@@ -683,7 +683,15 @@ def test_multi_rule_priority_severity_dedup_and_stop() -> None:
                 priority=30,
                 enabled=True,
                 when=LeafCondition(fact="counterparty.is_new", op=Operator.EQ, value=True),
-                then=RuleOutcome(decision=Decision.HOLD, reason=ReasonCode.MULE_ACTIVITY),  # duplicate reason!
+                then=RuleOutcome(decision=Decision.DECLINE, reason=ReasonCode.MULE_ACTIVITY),
+                stop=False,
+            ),
+            CompiledRule(
+                id="R-E",
+                priority=40,
+                enabled=True,
+                when=LeafCondition(fact="event.amount", op=Operator.GTE, value=50000),
+                then=RuleOutcome(decision=Decision.DECLINE, reason=ReasonCode.ACCOUNT_TAKEOVER),  # duplicate winning reason!
                 stop=False,
             ),
         ],
@@ -691,10 +699,43 @@ def test_multi_rule_priority_severity_dedup_and_stop() -> None:
 
     res = evaluate_ruleset(ruleset, raw, facts)
     assert res.decision == Decision.DECLINE
-    assert res.matched_rules == ["R-A", "R-B", "R-C", "R-D"]
-    # NONE omitted when non-NONE reasons exist; MULE_ACTIVITY deduplicated preserving order
-    assert res.reason_codes == ["MULE_ACTIVITY", "ACCOUNT_TAKEOVER"]
+    assert res.matched_rules == ["R-A", "R-B", "R-C", "R-D", "R-E"]
+    # Only winning decision (DECLINE) reasons included, deduplicated preserving order
+    assert res.reason_codes == ["ACCOUNT_TAKEOVER", "MULE_ACTIVITY"]
     assert res.freeze is True
+
+
+def test_reason_codes_only_from_winning_decision() -> None:
+    """HOLD(SOCIAL_ENGINEERING_SCAM) + DECLINE(ACCOUNT_TAKEOVER) -> ONLY winning DECLINE reasons."""
+    raw = _transfer(amount=60000)
+    ruleset = CompiledRuleset(
+        version="R-WIN",
+        default_decision=Decision.APPROVE,
+        default_reason=ReasonCode.NONE,
+        rules=[
+            CompiledRule(
+                id="R1",
+                priority=10,
+                enabled=True,
+                when=LeafCondition(fact="event.amount", op=Operator.GTE, value=10000),
+                then=RuleOutcome(decision=Decision.HOLD, reason=ReasonCode.SOCIAL_ENGINEERING_SCAM),
+                stop=False,
+            ),
+            CompiledRule(
+                id="R2",
+                priority=20,
+                enabled=True,
+                when=LeafCondition(fact="event.amount", op=Operator.GTE, value=50000),
+                then=RuleOutcome(decision=Decision.DECLINE, reason=ReasonCode.ACCOUNT_TAKEOVER),
+                stop=False,
+            ),
+        ],
+    )
+    res = evaluate_ruleset(ruleset, raw, {})
+    assert res.decision == Decision.DECLINE
+    assert res.matched_rules == ["R1", "R2"]
+    assert res.reason_codes == ["ACCOUNT_TAKEOVER"]
+    assert res.freeze is False
 
 
 def test_stop_short_circuit_still_computes_all_enabled_rules_facts() -> None:

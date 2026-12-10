@@ -331,6 +331,12 @@ async def test_duplicate_after_rules_update_and_payload_mismatch() -> None:
             assert r2_dup.status_code == 200
             assert r2_dup.json() == r2_first.json()
 
+            # Duplicate replay with a DIFFERENT valid received_at must also return cached 200 (NOT 409!)
+            tx2_diff_recv = {**tx2, "received_at": _ts_str(25)}
+            r2_dup_recv = await client.post("/decide", json=tx2_diff_recv)
+            assert r2_dup_recv.status_code == 200
+            assert r2_dup_recv.json() == r2_first.json()
+
             # Same seq=2 with mutated amount -> 409 PAYLOAD_MISMATCH
             tx2_bad = {**tx2, "amount": 9999}
             r2_mismatch = await client.post("/decide", json=tx2_bad)
