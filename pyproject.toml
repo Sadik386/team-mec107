@@ -1,0 +1,28 @@
+[project]
+name = "night-watch"
+version = "0.1.0"
+description = "Night Watch real-time fraud rule engine for BYTE CITY AI Hackathon (RUET CSE Fest 2K27)"
+requires-python = ">=3.12"
+dependencies = [
+    "aiolimiter>=1.2.1",
+    "cachetools>=5.5.0",
+    "fastapi>=0.115.0",
+    "google-genai>=1.0.0",
+    "pydantic>=2.10.0",
+    "python-dotenv>=1.0.1",
+    "stamina>=24.3.0",
+    "structlog>=24.4.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "respx>=0.22.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
